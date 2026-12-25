@@ -2,8 +2,6 @@
 
 # [Quote_Beast.py](https://github.com/YanaSn0w1/Python/blob/main/Quotebeast/Quote_beast.py "Quote_Beast.py") 
 
-# [PayPal-Donate](https://www.paypal.com/donate/?hosted_button_id=9LWWH273HEVC4 "Donate to YanaHeat") 
-
 ### Generates short, punchy one-liners. Use with [Quote_beast.ahk](https://github.com/YanaSn0w1/AutoHotkey#quote_beastahk-%EF%B8%8F "Quote_beast.ahk") or powershell.
 
 Android version is here: [Quote_beast for Android](https://github.com/YanaSn0w1/QuoteBeast/blob/main/README.md#quote-beast "Quote_beast for Android") ⬅️
@@ -17,7 +15,7 @@ Android version is here: [Quote_beast for Android](https://github.com/YanaSn0w1/
 3. Validates the response — rejects anything too long, banned words, duplicates, or AI tells.
 4. Copies the final result to clipboard and saves it to history.
 5. Uses 2 Groq API keys to avoid rate limit on free tier.
-6. Limit for `qwen/qwen3.6-27b` per key: RPM 30, RPD 1000, TPM 8k, TPD 200k.
+6. Uses 2 Gemini keys for fallbacks
 
 ---
 
