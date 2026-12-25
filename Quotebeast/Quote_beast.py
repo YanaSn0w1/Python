@@ -19,9 +19,19 @@ GROQ_KEYS = [k for k in [GROQ_API_KEY, GROQ_API_KEY_2] if k]
 if not GROQ_KEYS:
     raise ValueError("No Groq API keys found")
 
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+GEMINI_API_KEY_2 = os.getenv("GEMINI_API_KEY_2")
+GEMINI_KEYS = [k for k in [GEMINI_API_KEY, GEMINI_API_KEY_2] if k]
+
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-MODEL = "qwen/qwen3.8-27b"
-FALLBACK_MODEL = "openai/gpt-oss-20b"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+MODELS = [
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+]
 
 KEY_SWAP = True
 HISTORY_SIZE = 10
@@ -35,14 +45,11 @@ SINGLE_FALLBACK = "This is a fallback."
 REQUEST_TIMEOUT = 8
 MAX_ATTEMPTS = 2
 
-
 def _path(name):
     return os.path.join(SCRIPT_DIR, name)
 
-
 def is_windows():
     return platform.system().lower().startswith("win")
-
 
 def get_clipboard():
     if is_windows():
@@ -77,7 +84,6 @@ def get_clipboard():
             pass
     return ""
 
-
 def copy_to_clipboard(text):
     if is_windows():
         try:
@@ -104,7 +110,6 @@ def copy_to_clipboard(text):
             pass
     print(f"{COLORS['text']}{text}{COLORS['reset']}")
 
-
 def clean_text(text):
     if not text:
         return ""
@@ -124,10 +129,8 @@ def clean_text(text):
     for old, new in replacements.items():
         text = text.replace(old, new)
     text = text.strip().strip("\"'")
-    # Removed 0123456789 so leading numbers are preserved
     text = text.lstrip(" -\u2013\u2014\u2022*#").strip()
     return text
-
 
 def sanitize_context(ctx, max_chars=111):
     if not ctx:
@@ -145,14 +148,12 @@ def sanitize_context(ctx, max_chars=111):
     ctx = " ".join(ctx.split()).strip()
     return ctx[:max_chars]
 
-
 def get_last_mode():
     try:
         with open(_path(LAST_MODE_FILE), "r", encoding="utf-8") as f:
             return f.read().strip()
     except Exception:
         return "hot"
-
 
 def save_last_mode(mode):
     try:
@@ -161,7 +162,6 @@ def save_last_mode(mode):
     except Exception:
         pass
 
-
 def get_recent_quotes():
     try:
         with open(_path(LAST_AI_QUOTE_FILE), "r", encoding="utf-8") as f:
@@ -169,11 +169,9 @@ def get_recent_quotes():
     except Exception:
         return []
 
-
 def get_last_ai_quote():
     quotes = get_recent_quotes()
     return quotes[-1] if quotes else ""
-
 
 def save_last_ai_quote(text):
     try:
@@ -185,14 +183,12 @@ def save_last_ai_quote(text):
     except Exception:
         pass
 
-
 def get_preferred_key_index():
     try:
         with open(_path(PREFERRED_GROQ_KEY_FILE), "r", encoding="utf-8") as f:
             return int(f.read().strip() or 0)
     except Exception:
         return 0
-
 
 def save_preferred_key_index(idx):
     try:
@@ -201,32 +197,13 @@ def save_preferred_key_index(idx):
     except Exception:
         pass
 
-
 BANNED_WORDS = {
-    "sunshine",
-    "follow",
-    "retweet",
-    "subscribe",
-    "engage",
-    "engagement",
-    "notification",
-    "notifications",
-    "dm",
-    "dms",
-    "inbox",
-    "collab",
-    "collaboration",
+    "sunshine", "follow", "retweet", "subscribe", "engage", "engagement",
+    "notification", "notifications", "dm", "dms", "inbox", "collab", "collaboration",
 }
 BANNED_PHRASES = {
-    "drop a",
-    "drop your",
-    "let me know",
-    "tag a",
-    "tell me",
-    "hit the",
-    "click the",
-    "link in",
-    "looks like",
+    "drop a", "drop your", "let me know", "tag a", "tell me", "hit the",
+    "click the", "link in", "looks like",
 }
 TRAILING_FILLER = re.compile(
     r"\s+(already|somehow|tonight|today|right now|out there|anyhow|"
@@ -238,7 +215,6 @@ TRAILING_FILLER = re.compile(
 )
 EMOJI_OR_SMILEY = re.compile(r"[\U0001F300-\U0001F9FF\u2600-\u27BF]$|[:;]-?[)D]$")
 
-
 def strip_trailing_filler(text):
     for _ in range(5):
         cleaned = TRAILING_FILLER.sub("", text).strip()
@@ -249,7 +225,6 @@ def strip_trailing_filler(text):
     if text and not (text.endswith((".", "!", "?")) or bool(EMOJI_OR_SMILEY.search(text))):
         text += "."
     return text
-
 
 def write_debug(line):
     print(f"{COLORS['header']}{line}{COLORS['reset']}")
@@ -263,7 +238,6 @@ def write_debug(line):
                 dbg.writelines(lines[-300:])
     except Exception:
         pass
-
 
 def rate_limit_summary(headers):
     if not headers:
@@ -282,7 +256,6 @@ def rate_limit_summary(headers):
         if key in h:
             parts.append(f"{label}={h[key]}")
     return " ".join(parts)
-
 
 def build_messages(mode, comment_context="", short=False, recent=None):
     mode = (mode or "hot").strip().lower()
@@ -303,7 +276,7 @@ def build_messages(mode, comment_context="", short=False, recent=None):
     else:
         avoid = ""
     personas = {
-        "hot": f"You are YonaHeet. Write a hot take ({limit}) that contradicts a common belief. Original, Punchy, Blunt.\n",
+        "hot": f"You are YonaHeet on Twitter. Write a hot take in English. ({limit}). Nice, Cool, Punchy, Joke.\n",
         "boost": f"Write ONE grounded motivational sentence ({limit}). Honest, no fluff.\n",
         "flirt": f"You are YanaHeat or Yana on X. Vibe: real, positive, hustling quietly, supportive. Write ONE complete reply ({limit}). Keep it genuine, no cringe.\n",
         "stoic": f"Write ONE stoic sentence ({limit}). Detached, factual. Like 'You control X, not Y'.\n",
@@ -327,7 +300,6 @@ def build_messages(mode, comment_context="", short=False, recent=None):
         user = f"Write the complete sentence now.{avoid}"
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
-
 def force_single_sentence(text):
     if not text:
         return ""
@@ -340,21 +312,13 @@ def force_single_sentence(text):
     text = re.sub(r"\?{2,}", "", text).strip()
     return text.strip().strip("\"'").strip()
 
-
 def looks_like_assistant(s):
     if not s:
         return True
     s_lower = s.lower().strip()
     bad = [
-        "i'm here to help",
-        "as an ai",
-        "as an assistant",
-        "i can help",
-        "let me know",
-        "system:",
-        "assistant:",
-        "here's a thinking",
-        "thinking process",
+        "i'm here to help", "as an ai", "as an assistant", "i can help",
+        "let me know", "system:", "assistant:", "here's a thinking", "thinking process",
     ]
     if any(p in s_lower for p in bad):
         return True
@@ -368,7 +332,6 @@ def looks_like_assistant(s):
         return True
     return False
 
-
 def should_switch_model(result):
     err = (result.get("err") or "").lower()
     return (
@@ -377,18 +340,21 @@ def should_switch_model(result):
         or "over capacity" in err
     )
 
-
 def groq_once(key, messages, temp, max_tokens, model):
     t0 = time.time()
+    is_gpt_oss = "gpt-oss" in model
     payload = {
         "model": model,
         "messages": messages,
         "temperature": temp,
-        "max_completion_tokens": max_tokens,
+        "max_completion_tokens": 220 if is_gpt_oss else max_tokens,
         "top_p": 0.9,
     }
     if model.startswith("qwen/"):
         payload["reasoning_effort"] = "none"
+    elif is_gpt_oss:
+        payload["reasoning_effort"] = "low"
+
     try:
         r = requests.post(
             GROQ_URL,
@@ -409,7 +375,12 @@ def groq_once(key, messages, temp, max_tokens, model):
         message = {}
         if isinstance(resp_json, dict):
             message = resp_json.get("choices", [{}])[0].get("message", {}) or {}
-        raw = (message.get("content") or message.get("reasoning_content") or "").strip()
+        raw = (
+            message.get("content")
+            or message.get("reasoning")
+            or message.get("reasoning_content")
+            or ""
+        ).strip()
         return {
             "ok": r.status_code == 200 and bool(raw),
             "status": r.status_code,
@@ -422,27 +393,95 @@ def groq_once(key, messages, temp, max_tokens, model):
         }
     except requests.exceptions.Timeout:
         return {
-            "ok": False,
-            "status": 408,
-            "raw": "",
+            "ok": False, "status": 408, "raw": "",
             "err": f"client timeout after {REQUEST_TIMEOUT}s",
-            "headers": {},
-            "elapsed": time.time() - t0,
-            "kind": "timeout",
-            "model": model,
+            "headers": {}, "elapsed": time.time() - t0,
+            "kind": "timeout", "model": model,
         }
     except Exception as e:
         return {
-            "ok": False,
-            "status": 0,
-            "raw": "",
+            "ok": False, "status": 0, "raw": "",
             "err": f"{type(e).__name__}: {e}"[:200],
-            "headers": {},
-            "elapsed": time.time() - t0,
-            "kind": "exception",
-            "model": model,
+            "headers": {}, "elapsed": time.time() - t0,
+            "kind": "exception", "model": model,
         }
 
+def gemini_once(key, messages, temp, max_tokens):
+    t0 = time.time()
+    payload = {
+        "model": GEMINI_MODEL,
+        "messages": messages,
+        "temperature": temp,
+        "max_tokens": max_tokens,
+        "top_p": 0.9,
+    }
+    try:
+        r = requests.post(
+            GEMINI_URL,
+            json=payload,
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+            },
+            timeout=REQUEST_TIMEOUT + 5,
+        )
+        elapsed = time.time() - t0
+        body_text = r.text or ""
+        try:
+            resp_json = r.json() if body_text else {}
+        except Exception:
+            resp_json = {}
+
+        # Handle cases where the whole response is a list
+        if isinstance(resp_json, list) and resp_json:
+            resp_json = resp_json[0]
+
+        err_msg = ""
+        if isinstance(resp_json, dict):
+            err = resp_json.get("error", {})
+            if isinstance(err, dict):
+                err_msg = err.get("message", "")
+            elif isinstance(err, list) and err:
+                err_msg = str(err[0].get("message", err[0]) if isinstance(err[0], dict) else err[0])
+            else:
+                err_msg = str(err)
+        if not err_msg and r.status_code >= 400:
+            err_msg = body_text[:300]
+
+        raw = ""
+        if isinstance(resp_json, dict):
+            choices = resp_json.get("choices", [])
+            if isinstance(choices, list) and choices:
+                first = choices[0]
+                if isinstance(first, dict):
+                    message = first.get("message", {}) or {}
+                    if isinstance(message, dict):
+                        raw = (message.get("content") or "").strip()
+
+        return {
+            "ok": r.status_code == 200 and bool(raw),
+            "status": r.status_code,
+            "raw": raw,
+            "err": err_msg or "",
+            "headers": r.headers,
+            "elapsed": elapsed,
+            "kind": "http",
+            "model": GEMINI_MODEL,
+        }
+    except requests.exceptions.Timeout:
+        return {
+            "ok": False, "status": 408, "raw": "",
+            "err": "gemini timeout",
+            "headers": {}, "elapsed": time.time() - t0,
+            "kind": "timeout", "model": GEMINI_MODEL,
+        }
+    except Exception as e:
+        return {
+            "ok": False, "status": 0, "raw": "",
+            "err": f"{type(e).__name__}: {e}"[:200],
+            "headers": {}, "elapsed": time.time() - t0,
+            "kind": "exception", "model": GEMINI_MODEL,
+        }
 
 def accept_or_reject(text, recent, min_words, max_words):
     text = strip_trailing_filler(clean_text(force_single_sentence(text)))
@@ -469,12 +508,10 @@ def accept_or_reject(text, recent, min_words, max_words):
         return None, ",".join(reasons)
     return text, ""
 
-
 def same_text(a, b):
     def norm(s):
         return (s or "").replace("\r", "\n").strip()
     return norm(a) == norm(b)
-
 
 def ai_line(mode, comment_context="", short=False):
     mode = (mode or "hot").strip().lower()
@@ -483,13 +520,13 @@ def ai_line(mode, comment_context="", short=False):
     recent = get_recent_quotes()
     started = time.time()
     last_status, last_err = 0, ""
-    used_key_num, next_key_num = 1, 1
+    used_key_num = 1
 
     for attempt in range(MAX_ATTEMPTS):
         try:
             messages = build_messages(mode, comment_context, short, recent=recent)
             temp = min(0.65 + attempt * 0.08, 1.1)
-            max_tokens = 50 if short else 60
+            max_tokens = 90 if short else 140
             start_idx = get_preferred_key_index() % len(GROQ_KEYS)
 
             for offset in range(len(GROQ_KEYS)):
@@ -497,11 +534,8 @@ def ai_line(mode, comment_context="", short=False):
                 key = GROQ_KEYS[key_idx]
                 used_key_num = key_idx + 1
                 next_key_num = (key_idx + 1) % len(GROQ_KEYS) + 1
-                models_to_try = [MODEL]
-                if FALLBACK_MODEL != MODEL:
-                    models_to_try.append(FALLBACK_MODEL)
 
-                for model_name in models_to_try:
+                for i_m, model_name in enumerate(MODELS):
                     result = groq_once(key, messages, temp, max_tokens, model_name)
                     last_status, last_err = result["status"], result["err"]
                     rl = rate_limit_summary(result["headers"])
@@ -512,8 +546,8 @@ def ai_line(mode, comment_context="", short=False):
                             f"status={result['status']} kind={result['kind']} "
                             f"{result['elapsed']:.1f}s err={result['err']!r} {rl}"
                         )
-                        if should_switch_model(result) and model_name == MODEL:
-                            write_debug(f"  → switching to {FALLBACK_MODEL}")
+                        if should_switch_model(result) and i_m < len(MODELS) - 1:
+                            write_debug(f"  → switching to {MODELS[i_m + 1]}")
                             continue
                         break
 
@@ -540,6 +574,27 @@ def ai_line(mode, comment_context="", short=False):
                     )
                     return text
 
+            # All Groq models exhausted — try Gemini
+            if GEMINI_KEYS:
+                write_debug("  → all Groq models exhausted, trying Gemini fallback")
+                for g_idx, g_key in enumerate(GEMINI_KEYS):
+                    result = gemini_once(g_key, messages, temp, max_tokens)
+                    if result["ok"]:
+                        text, why = accept_or_reject(result["raw"], recent, min_words, max_words)
+                        if text:
+                            write_debug(
+                                f"attempt={attempt} gemini_key={g_idx+1} model={GEMINI_MODEL} "
+                                f"status={result['status']} {result['elapsed']:.1f}s out={text!r}"
+                            )
+                            return text
+                        else:
+                            write_debug(f"  → Gemini rejected ({why})")
+                    else:
+                        write_debug(
+                            f"  → Gemini key {g_idx+1} failed status={result['status']} "
+                            f"err={result['err']!r}"
+                        )
+
             write_debug(
                 f"attempt={attempt} key={used_key_num} status={last_status} "
                 f"ALL_KEYS_FAILED err={last_err!r} total={time.time()-started:.1f}s"
@@ -554,14 +609,12 @@ def ai_line(mode, comment_context="", short=False):
     )
     return SINGLE_FALLBACK
 
-
 def generate_line(mode="hot", comment_context="", short=False):
     line = ai_line(mode, comment_context, short)
     tag = ("SHORT-" + mode.upper()) if short else mode.upper()
     header = f"FIRE {tag} #{random.randint(1000, 9999)}"
     colored = f"{COLORS['header']}{header}{COLORS['reset']}\n{COLORS['text']}{line}{COLORS['reset']}\n"
     return colored, line
-
 
 def main():
     parser = argparse.ArgumentParser()
@@ -599,7 +652,6 @@ def main():
             copy_to_clipboard(raw)
             save_last_ai_quote(raw)
     save_last_mode(args.mode)
-
 
 if __name__ == "__main__":
     main()
